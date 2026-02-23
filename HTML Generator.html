@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LMS HTML Generator — 원격훈련 콘텐츠 생성기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&family=Fira+Code:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>LMS HTML<br>GENERATOR</h1>
+    <p>원격훈련 콘텐츠 생성기 v2.0</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">설정</div>
+      <div class="nav-item active" onclick="switchView('settings')" data-view="settings">
+        <span class="ni-icon">⚙️</span> 기본 설정
+      </div>
+      <div class="nav-item" onclick="switchView('design')" data-view="design">
+        <span class="ni-icon">🎨</span> 디자인 설정
+      </div>
+      <div class="nav-item" onclick="switchView('excel')" data-view="excel">
+        <span class="ni-icon">📊</span> 엑셀 업로드
+      </div>
+    </div>
+    <div class="nav-section" style="flex:1; overflow-y:auto;">
+      <div class="nav-section-title">차시 목록 <span id="sessionCount" style="color:var(--cyan);">(0차시 / 0p)</span></div>
+      <div id="sessionList"></div>
+      <button class="add-session-btn" onclick="addSession()">+ 차시 추가</button>
+    </div>
+    <div class="nav-section" style="padding-bottom:16px;">
+      <div class="nav-item" onclick="switchView('preview')" data-view="preview">
+        <span class="ni-icon">👁️</span> 미리보기
+      </div>
+      <div class="nav-item" onclick="exportHTML()" style="color:var(--yellow);">
+        <span class="ni-icon">💾</span> HTML 내보내기
+      </div>
+      <div class="save-status" id="saveStatus"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="main-header">
+    <h2 id="viewTitle">⚙️ <span>기본 설정</span></h2>
+    <div class="header-actions" id="headerActions"></div>
+  </div>
+  <div class="main-body" id="mainBody"></div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Add Page Modal -->
+<div id="addPageModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:24px; width:480px; max-width:90vw;">
+    <h3 style="font-size:14px; margin-bottom:16px;">📄 페이지 추가</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" id="pageTypeGrid"></div>
+    <button class="btn" onclick="closeAddPageModal()" style="width:100%; margin-top:12px; justify-content:center;">취소</button>
+  </div>
+</div>
+
+<!-- JS Modules (load order matters) -->
+<script src="js/state.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/views.js"></script>
+<script src="js/excel.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/export.js"></script>
+<script>
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+loadSavedState();
+if (APP.sessions.length === 0) {
+  APP.sessions.push(createDefaultSession(1));
+}
+renderSessionList();
+renderMainView();
+
+// Auto-save on any input change in mainBody
+document.getElementById('mainBody').addEventListener('input', function() {
+  scheduleSave();
+});
+</script>
+</body>
+</html>
