@@ -162,7 +162,8 @@ function parseSessionTabExcel(wb, sessionSheets) {
       if (!PAGE_TYPES[normalizedType]) continue;
 
       currentPage = createDefaultPage(normalizedType);
-      if (playTime !== null) currentPage.playTime = playTime;
+      // video만 엑셀 시간 적용, 나머지는 FIXED_PLAY_TIMES 고정
+      if (normalizedType === 'video' && playTime !== null) currentPage.playTime = playTime;
 
       _initPageFromRow(currentPage, content, opt1, opt2, opt3, opt4, answer, explanation);
       session.pages.push(currentPage);
@@ -188,6 +189,7 @@ function parseSessionTabExcel(wb, sessionSheets) {
   const totalPages = newSessions.reduce((s, sess) => s + sess.pages.length, 0);
   showToast(`${newSessions.length}개 차시 / ${totalPages}개 페이지가 등록되었습니다!`, 'success');
   scheduleSave();
+  autoDetectVideoTimes();
 }
 
 // 첫 행으로 페이지 초기화
@@ -318,7 +320,8 @@ function parseLegacyMultiTabExcel(wb) {
 
     const page = createDefaultPage(normalizedType);
     page.title = title;
-    page.playTime = Math.round(playTime * 10) / 10;
+    // video만 엑셀 시간 적용, 나머지는 FIXED_PLAY_TIMES 고정
+    if (normalizedType === 'video') page.playTime = Math.round(playTime * 10) / 10;
 
     const sheetData = detailSheets[typeToSheet[normalizedType]] || [];
     const myRows = sheetData.filter(d => parseInt(d[0]) === order);
@@ -387,6 +390,7 @@ function parseLegacyMultiTabExcel(wb) {
   renderMainView();
   showToast(`기본설정 적용 + ${newPages.length}개 페이지가 등록되었습니다!`, 'success');
   scheduleSave();
+  autoDetectVideoTimes();
 }
 
 // ─── Legacy single-tab parser ───
@@ -411,15 +415,18 @@ function parseLegacySingleTabExcel(wb) {
     if (type === 'preassessment') {
       const entry = { question:content, options:[String(r[4]||''),String(r[5]||''),String(r[6]||''),String(r[7]||'')], answer:Math.max(0,parseInt(r[8]||1)-1) };
       if (lastQuizPage && lastQuizPage.type === 'preAssessment') { lastQuizPage.quizzes.push(entry); }
-      else { const p = createDefaultPage('preAssessment'); p.title = pageTitle; p.playTime = playTime; p.quizzes = [entry]; newPages.push(p); lastQuizPage = p; }
+      else { const p = createDefaultPage('preAssessment'); p.title = pageTitle; p.quizzes = [entry]; newPages.push(p); lastQuizPage = p; }
     } else if ((type==='quiz'||type==='review') && r[4]) {
       const entry = { question:content, options:[String(r[4]||''),String(r[5]||''),String(r[6]||''),String(r[7]||'')], answer:Math.max(0,parseInt(r[8]||1)-1), explanation };
       if (lastQuizPage && lastQuizPage.type === type) { lastQuizPage.quizzes.push(entry); }
-      else { const p = createDefaultPage(type); p.title = pageTitle; p.playTime = playTime; p.quizzes = [entry]; newPages.push(p); lastQuizPage = p; }
+      else { const p = createDefaultPage(type); p.title = pageTitle; p.quizzes = [entry]; newPages.push(p); lastQuizPage = p; }
     } else {
       lastQuizPage = null;
-      const p = createDefaultPage(type==='preassessment'?'preAssessment':type);
-      p.title = pageTitle; p.playTime = playTime;
+      const normalType = type==='preassessment'?'preAssessment':type;
+      const p = createDefaultPage(normalType);
+      p.title = pageTitle;
+      // video만 엑셀 시간 적용, 나머지는 FIXED_PLAY_TIMES 고정
+      if (normalType === 'video') p.playTime = playTime;
       if (type==='intro'||type==='outro') p.content = content;
       else if (type==='objectives') { p.objectives = content.split('|').map(s=>s.trim()).filter(Boolean); if (r[4]) p.contents = String(r[4]).split('|').map(s=>s.trim()).filter(Boolean); }
       else if (type==='summary') { const items = r[4]?String(r[4]).split('|').map(s=>s.trim()).filter(Boolean):[''];  p.sections = [{title:content, items:items.map((it,idx)=>({text:it,subitems:idx===0&&r[5]?String(r[5]).split('|').map(s=>s.trim()).filter(Boolean):['']}))}]; }
@@ -434,8 +441,10 @@ function parseLegacySingleTabExcel(wb) {
   else { APP.sessions = [session]; }
 
   renderSessionList();
+  renderMainView();
   showToast(`${newPages.length}개 페이지가 등록되었습니다!`, 'success');
   scheduleSave();
+  autoDetectVideoTimes();
 }
 
 // ─── Template Download (new 차시별 format) ───

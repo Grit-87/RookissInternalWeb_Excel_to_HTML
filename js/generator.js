@@ -71,7 +71,7 @@ ${getZoomJS()}
 
 let currentPage = 0;
 const totalPages = ${totalPages};
-const pageTimes = [${pages.map(p => Math.round((p.playTime || 0) * 60)).join(',')}];
+const pageTimes = [${pages.map(p => { const fixed = FIXED_PLAY_TIMES[p.type]; return Math.round(((fixed !== undefined ? fixed : p.playTime) || 0) * 60); }).join(',')}];
 const pageTypes = [${pages.map(p => `'${p.type}'`).join(',')}];
 let timerInterval = null;
 let timerElapsed = 0;
@@ -84,6 +84,7 @@ function fmtTime(sec) {
 
 function startTimer(idx) {
   if (timerInterval) clearInterval(timerInterval);
+  if (videoTimerRAF) { cancelAnimationFrame(videoTimerRAF); videoTimerRAF = null; }
   timerElapsed = 0;
   const isVideo = pageTypes[idx] === 'video';
   const timerGroup = document.getElementById('timerGroup');
@@ -361,9 +362,14 @@ function submitAssessment(pageIdx) {
 function getZoomJS() {
   return `(function(){
   var DESIGN=1920, MIN=0.5, MAX=1.2;
+  var supportsZoom = 'zoom' in document.documentElement.style && !/Firefox\\/([1-9]|[1-9][0-9]|1[01][0-9]|12[0-5])\\b/.test(navigator.userAgent);
   function az(){
-    var z = Math.max(MIN, Math.min(MAX, window.innerWidth/DESIGN));
-    document.documentElement.style.zoom = z;
+    var w = window.innerWidth;
+    var z = Math.max(MIN, Math.min(MAX, w/DESIGN));
+    if (w <= 768) z = Math.max(0.65, z);
+    if (supportsZoom) {
+      document.documentElement.style.zoom = z;
+    }
     document.documentElement.style.setProperty('--zoom', z);
   }
   az(); window.addEventListener('resize',az);
@@ -543,7 +549,84 @@ ${d.enableGridBg ? `body::after { content:''; position:fixed; top:0;left:0;right
 .scroll-hint-arrow { font-size:18px; color:var(--primary); }
 @keyframes scrollBounce { 0%,100%{transform:translateX(-50%) translateY(0);} 50%{transform:translateX(-50%) translateY(8px);} }
 .nav-btn.next.scroll-locked { opacity:0.3; cursor:not-allowed; position:relative; }
-.nav-btn.next.scroll-locked::after { content:'↓'; margin-left:6px; }`;
+.nav-btn.next.scroll-locked::after { content:'↓'; margin-left:6px; }
+
+/* ═══ Responsive ═══ */
+
+/* Tablet */
+@media (max-width:1200px) {
+  .top-bar { padding:4px 20px; }
+  .bottom-bar { padding:16px 20px; }
+  .progress-mini { width:200px; }
+  .page { padding:30px 20px; }
+  .nav-btn { padding:10px 20px; font-size:14px; }
+}
+
+/* Small tablet / Large phone */
+@media (max-width:768px) {
+  .top-bar { flex-wrap:wrap; gap:6px; padding:8px 16px; }
+  .top-session { font-size:16px; }
+  .top-course { font-size:13px; }
+  .top-logo img { height:36px; }
+
+  .bottom-bar { flex-wrap:wrap; gap:8px; padding:12px 16px; justify-content:center; }
+  .page-indicator { position:static; transform:none; order:1; width:100%; font-size:13px; }
+  #timerGroup { order:2; }
+  .progress-mini { width:120px; height:8px; }
+  .nav-buttons { order:3; }
+  .nav-btn { padding:10px 16px; font-size:13px; }
+
+  .content { padding-bottom:110px; }
+  .page { padding:20px 16px; height:auto; min-height:calc(100vh / var(--zoom,1) - 180px); overflow-y:auto !important; }
+  .page-inner { max-width:100% !important; }
+
+  .intro-chapter { font-size:28px; }
+  .intro-center { max-width:90vw; }
+  .intro-center .page-title { font-size:var(--hs); }
+  .intro-icon { font-size:36px; }
+
+  .obj-2col { grid-template-columns:1fr; }
+  .content-card { padding:16px; }
+
+  .pa-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .pa-table { min-width:600px; }
+  .pa-label { font-size:calc(var(--fs) - 2px); padding:3px 5px; }
+
+  .quiz-opt-btn { padding:12px 14px; }
+  .video-wrap { border-radius:calc(var(--radius) / 2); }
+}
+
+/* Phone */
+@media (max-width:480px) {
+  .top-bar { padding:6px 12px; }
+  .top-logo img { height:30px; }
+  .top-session { font-size:14px; letter-spacing:0; }
+  .top-course { font-size:11px; }
+
+  .bottom-bar { padding:10px 12px; gap:6px; }
+  .progress-mini { width:80px; height:6px; }
+  .time-display { font-size:10px; }
+  .nav-btn { padding:8px 12px; font-size:12px; }
+  .page-indicator { font-size:12px; }
+
+  .content { padding-bottom:130px; }
+  .page { padding:16px 12px; }
+  .page-title { font-size:calc(var(--hs) - 4px); margin-bottom:16px; }
+
+  .intro-chapter { font-size:22px; letter-spacing:1px; }
+  .intro-course-name { font-size:calc(var(--hs) - 6px); }
+
+  .obj-item { padding:12px; gap:10px; }
+  .summary-item { padding:12px; }
+  .sum-item { padding:8px 12px 8px 20px; }
+  .sum-subitem { padding:4px 12px 4px 36px; }
+
+  .quiz-opt-btn { padding:10px 12px; gap:8px; font-size:calc(var(--fs) - 1px); }
+  .quiz-opt-btn .qo-key { width:22px; height:22px; font-size:10px; }
+
+  .assess-overlay-inner { padding:24px; width:95%; }
+  .assess-grade { font-size:22px; }
+}`;
 }
 
 // ─── Page Generators ───
@@ -717,6 +800,7 @@ function genPreAssessmentPage(p, i) {
     pagesHtml += `<div class="pa-page ${isFirst ? 'active' : ''}" data-pa-page="${pp}">
       <div class="content-card" style="padding:16px;">
         ${totalPaPages > 1 ? `<div class="pa-page-indicator">${pp + 1} / ${totalPaPages} 페이지 (${startIdx + 1}~${endIdx}번)</div>` : ''}
+        <div class="pa-table-wrap">
         <table class="pa-table">
           <thead>
             <tr>
@@ -739,6 +823,7 @@ function genPreAssessmentPage(p, i) {
             }).join('')}
           </tbody>
         </table>
+        </div>
       </div>
       <div class="pa-nav">
         ${!isFirst ? `<button class="nav-btn prev" onclick="showAssessmentPage(${i},${pp-1})">◀ 이전</button>` : ''}

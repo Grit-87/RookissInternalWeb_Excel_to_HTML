@@ -83,8 +83,10 @@ function generateSinglePageHTML(session, pageIndex, totalPages) {
   const prevOnclick = prevFile ? `onclick="location.href='${prevFile}'"` : '';
   const nextOnclick = nextFile ? `onclick="location.href='${nextFile}'"` : '';
 
-  const totalTimeSec = Math.round((p.playTime || 0) * 60);
-  const timerTotalStr = playTimeToStr(p.playTime || 0);
+  const fixedTime = FIXED_PLAY_TIMES[p.type];
+  const effectivePlayTime = fixedTime !== undefined ? fixedTime : (p.playTime || 0);
+  const totalTimeSec = Math.round(effectivePlayTime * 60);
+  const timerTotalStr = playTimeToStr(effectivePlayTime);
 
   return `<!DOCTYPE html>
 <!-- saved from url=(0016)http://localhost -->

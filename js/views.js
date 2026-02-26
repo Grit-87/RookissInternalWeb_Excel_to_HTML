@@ -249,8 +249,8 @@ function renderPageEditor(title, body, actions) {
           </div>
         `}
         <div class="form-group">
-          <label class="form-label">재생시간 (MM:SS)</label>
-          <input class="form-input" type="text" value="${playTimeToStr(page.playTime)}" onchange="APP.sessions[${si}].pages[${pi}].playTime=strToPlayTime(this.value); scheduleSave();" placeholder="03:00" maxlength="5" style="font-family:'Fira Code',monospace;">
+          <label class="form-label">재생시간 (MM:SS)${page.type !== 'video' ? ' <span style="color:var(--text3);font-weight:400;">— 고정</span>' : ''}</label>
+          <input class="form-input" type="text" value="${playTimeToStr(page.playTime)}" ${page.type !== 'video' ? 'disabled style="font-family:\'Fira Code\',monospace;opacity:0.5;cursor:not-allowed;"' : 'onchange="APP.sessions['+si+'].pages['+pi+'].playTime=strToPlayTime(this.value); scheduleSave();" placeholder="03:00" maxlength="5" style="font-family:\'Fira Code\',monospace;"'}>
         </div>
       </div>
     </div>
@@ -313,8 +313,12 @@ function renderPageEditor(title, body, actions) {
         <div class="card-title"><span class="ct-icon">▶️</span> 영상 설정</div>
         <div class="form-group">
           <label class="form-label">영상 URL <span class="required">*</span></label>
-          <input class="form-input" value="${esc(page.videoUrl||'')}" oninput="APP.sessions[${si}].pages[${pi}].videoUrl=this.value" placeholder="https://example.com/video.mp4">
+          <input class="form-input" id="videoUrl_${si}_${pi}" value="${esc(page.videoUrl||'')}" oninput="APP.sessions[${si}].pages[${pi}].videoUrl=this.value" placeholder="https://example.com/video.mp4">
           <div class="form-hint">MP4, YouTube 임베드 URL 등 지원.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-primary" onclick="detectAndApplyDuration(${si},${pi})">🎬 영상 길이 자동 감지</button>
+          <span id="detectStatus_${si}_${pi}" style="font-size:11px;color:var(--text3);"></span>
         </div>
       </div>`;
       break;
@@ -454,6 +458,22 @@ function renderPreAssessEditor(si, pi, page) {
     `).join('')}
     ${quizzes.length < 20 ? `<button class="add-quiz-btn" onclick="APP.sessions[${si}].pages[${pi}].quizzes.push({question:'',options:['','','',''],answer:0}); renderMainView();">+ 문항 추가</button>` : '<div class="form-hint" style="text-align:center;margin-top:8px;">최대 20문항까지 추가할 수 있습니다.</div>'}
   </div>`;
+}
+
+// ─── Video Duration Detect (editor button) ───
+function detectAndApplyDuration(si, pi) {
+  const page = APP.sessions[si].pages[pi];
+  const status = document.getElementById(`detectStatus_${si}_${pi}`);
+  if (!page.videoUrl) { if (status) status.textContent = '❌ URL을 먼저 입력하세요'; return; }
+  if (status) { status.textContent = '⏳ 감지 중...'; status.style.color = 'var(--cyan)'; }
+  detectVideoDuration(page.videoUrl).then(sec => {
+    page.playTime = Math.round(sec / 60 * 100) / 100;
+    scheduleSave();
+    renderMainView();
+    showToast(`영상 길이 감지 완료: ${playTimeToStr(page.playTime)}`, 'success');
+  }).catch(err => {
+    if (status) { status.textContent = `❌ 감지 실패 — 현재 값(${playTimeToStr(page.playTime)}) 유지`; status.style.color = 'var(--danger)'; }
+  });
 }
 
 // ─── Preview (current session) ───
