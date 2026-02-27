@@ -417,9 +417,8 @@ ${d.enableGridBg ? `body::after { content:''; position:fixed; top:0;left:0;right
 
 /* Content */
 .content { flex:1; overflow:hidden; position:relative; z-index:1; padding-bottom:85px; }
-.page { display:none; position:relative; height:calc(100vh / var(--zoom,1) - 140px); padding:40px 28px; overflow:hidden; }
+.page { display:none; position:relative; height:calc(100vh / var(--zoom,1) - 140px); padding:40px 28px; overflow-x:hidden; overflow-y:auto; }
 .page.active { display:flex; flex-direction:column; align-items:center; animation:fadeIn 0.5s ease; }
-.page.scrollable { overflow-y:auto; }
 @keyframes fadeIn { from{opacity:0;transform:translateY(15px);} to{opacity:1;transform:translateY(0);} }
 .page-inner { max-width:800px; width:100%; margin-top:auto; margin-bottom:auto; }
 
