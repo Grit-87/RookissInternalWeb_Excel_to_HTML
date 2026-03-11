@@ -232,9 +232,9 @@ function _genAssessmentLevelJS(session) {
       const levels = p.levels || {};
       return `
   if (pct < ${levels.advanced?.min || 71}) {
-    if (pct <= ${levels.beginner?.max || 30}) { grade='${levels.beginner?.label||"초급"}'; gradeColor='${d.secondaryColor}'; downloadUrl='${levels.beginner?.downloadUrl||""}'; }
-    else { grade='${levels.intermediate?.label||"중급"}'; gradeColor='${d.primaryColor}'; downloadUrl='${levels.intermediate?.downloadUrl||""}'; }
-  } else { grade='${levels.advanced?.label||"상급"}'; gradeColor='#39ff14'; downloadUrl='${levels.advanced?.downloadUrl||""}'; }`;
+    if (pct <= ${levels.beginner?.max || 30}) { grade='${escJS(levels.beginner?.label||"초급")}'; gradeColor='${d.secondaryColor}'; downloadUrl='${escJS(levels.beginner?.downloadUrl||"")}'; }
+    else { grade='${escJS(levels.intermediate?.label||"중급")}'; gradeColor='${d.primaryColor}'; downloadUrl='${escJS(levels.intermediate?.downloadUrl||"")}'; }
+  } else { grade='${escJS(levels.advanced?.label||"상급")}'; gradeColor='#39ff14'; downloadUrl='${escJS(levels.advanced?.downloadUrl||"")}'; }`;
     }).join('');
   }
   return 'grade="결과"; gradeColor="var(--primary)"; downloadUrl="";';
@@ -767,7 +767,7 @@ function genQuizPage(p, i, label, icon) {
               <div class="quiz-question">${esc(q.question)}</div>
               <div class="quiz-options">
                 ${(q.options||[]).map((opt, oi) => `
-                  <button class="quiz-opt-btn" data-quiz="p${i}q${qi}" onclick="checkQuizAnswer(${i},${qi},${oi},${q.answer},${quizzes.length},'${esc(q.explanation||'').replace(/'/g,"\\'")}')">
+                  <button class="quiz-opt-btn" data-quiz="p${i}q${qi}" onclick="checkQuizAnswer(${i},${qi},${oi},${q.answer},${quizzes.length},'${esc(escJS(q.explanation||''))}')">
                     <span class="qo-key">${keys[oi]}</span>
                     <span>${esc(opt)}</span>
                   </button>

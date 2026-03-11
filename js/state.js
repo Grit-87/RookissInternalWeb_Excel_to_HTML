@@ -91,6 +91,7 @@ function getFullSessionName(session) {
 
 // ─── Utilities ───
 function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJS(s) { return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\n/g,'\\n').replace(/\r/g,'\\r'); }
 
 function hexToRgb(hex) {
   const r = parseInt(hex.slice(1,3),16);
